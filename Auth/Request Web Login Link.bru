@@ -1,0 +1,181 @@
+meta {
+  name: Request Web Login Link
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/mobile/request-login
+  body: json
+  auth: inherit
+}
+
+headers {
+  X-Agent-ID: 
+  X-Signature: 
+}
+
+body:json {
+  {
+    "device_id": "42100938-bfea-4275-b950-37e1899f51d2",
+    "user_id": "M543213456"
+  }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5055
+}
+
+script:pre-request {
+  const CryptoJS = require('crypto-js');
+  
+  let rawBody = bru.interpolate(req.getBody({ raw: true }));
+  
+  let body;
+  try {
+    body = JSON.parse(rawBody);
+  } catch (e) {
+    throw new Error('Pre-request: Failed to parse JSON body: ' + e.message);
+  }
+  
+  const agentUUID = '16bb102c-a1bc-4573-8d67-49fe2654fa85';
+  
+  // epoch seconds (as STRING)
+  body.timestamp = String(Math.floor(Date.now() / 1000)); // e.g. "176..."
+  // write back so it is sent
+  req.setBody(body); // [web:52]
+  
+  const fields = {
+    device_id: body.device_id || '',
+    user_id: body.user_id || '',
+    timestamp: body.timestamp
+  };
+  
+  const sortedKeys = Object.keys(fields).sort();
+  const concatenatedValues = sortedKeys.map(k => String(fields[k])).join('');
+  
+  const secret = 'b858b2a03e583e013d8beb3d175711ce';
+  const message = agentUUID + concatenatedValues;
+  
+  const signature = CryptoJS.HmacSHA256(message, secret).toString(CryptoJS.enc.Hex);
+  
+  req.setHeader('X-Signature', signature);
+  req.setHeader('X-Agent-ID', agentUUID);
+  
+}
+
+example {
+  name: 200 Response
+  description: OK
+  
+  request: {
+    url: {{baseUrl}}/api/v1/auth/mobile/request-login
+    method: POST
+    mode: none
+    headers: {
+      X-Agent-ID: 
+      X-Signature: 
+    }
+  }
+  
+  response: {
+    status: {
+      code: 200
+      text: OK
+    }
+  
+    body: {
+      type: text
+      content: '''
+  
+      '''
+    }
+  }
+}
+
+example {
+  name: 400 Response
+  description: Bad Request
+  
+  request: {
+    url: {{baseUrl}}/api/v1/auth/mobile/request-login
+    method: POST
+    mode: none
+    headers: {
+      X-Agent-ID: 
+      X-Signature: 
+    }
+  }
+  
+  response: {
+    status: {
+      code: 400
+      text: Bad Request
+    }
+  
+    body: {
+      type: text
+      content: '''
+  
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Response
+  description: Unauthorized
+  
+  request: {
+    url: {{baseUrl}}/api/v1/auth/mobile/request-login
+    method: POST
+    mode: none
+    headers: {
+      X-Agent-ID: 
+      X-Signature: 
+    }
+  }
+  
+  response: {
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: text
+      content: '''
+  
+      '''
+    }
+  }
+}
+
+example {
+  name: 500 Response
+  description: Internal Server Error
+  
+  request: {
+    url: {{baseUrl}}/api/v1/auth/mobile/request-login
+    method: POST
+    mode: none
+    headers: {
+      X-Agent-ID: 
+      X-Signature: 
+    }
+  }
+  
+  response: {
+    status: {
+      code: 500
+      text: Internal Server Error
+    }
+  
+    body: {
+      type: text
+      content: '''
+  
+      '''
+    }
+  }
+}

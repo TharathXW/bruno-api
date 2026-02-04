@@ -1,0 +1,159 @@
+meta {
+  name: AGENT 2 Verify Web Token
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/web/verify-token
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "browser_fingerprint": "8b029181-344d-414b-bf47-c116421b57d5",
+    "web_exchange_token": "064d86ea8e6ab3a454331b478a70e2b17c6afbf785cc021359f30e42294a1aef"
+  }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5055
+}
+
+script:pre-request {
+  const CryptoJS = require('crypto-js');
+  
+  let rawBody = bru.interpolate(req.getBody({ raw: true }));
+  
+  let body;
+  try {
+    body = JSON.parse(rawBody);
+  } catch (e) {
+    throw new Error('Pre-request: Failed to parse JSON body: ' + e.message);
+  }
+  
+  const agentUUID = '6b981c98-78dd-48a9-bdb0-bd0d6fa0d806';
+  
+  // epoch seconds (as STRING)
+  // body.timestamp = String(Math.floor(Date.now() / 1000)); // e.g. "176..."
+  // write back so it is sent
+  req.setBody(body); // [web:52]
+  
+  const fields = {
+    browser_fingerprint: body.browser_fingerprint || '',
+    web_exchange_token: body.web_exchange_token || ''
+  };
+  
+  const sortedKeys = Object.keys(fields).sort();
+  const concatenatedValues = sortedKeys.map(k => String(fields[k])).join('');
+  
+  const secret = '6a798c9331376f73ddaacf0a27e8920d';
+  const message = agentUUID + concatenatedValues;
+  
+  const signature = CryptoJS.HmacSHA256(message, secret).toString(CryptoJS.enc.Hex);
+  
+  req.setHeader('X-Signature', signature);
+  req.setHeader('X-Agent-ID', agentUUID);
+  
+}
+
+example {
+  name: 200 Response
+  description: OK
+  
+  request: {
+    url: {{baseUrl}}/api/v1/auth/web/verify-token
+    method: POST
+    mode: none
+  }
+  
+  response: {
+    status: {
+      code: 200
+      text: OK
+    }
+  
+    body: {
+      type: text
+      content: '''
+  
+      '''
+    }
+  }
+}
+
+example {
+  name: 400 Response
+  description: Bad Request
+  
+  request: {
+    url: {{baseUrl}}/api/v1/auth/web/verify-token
+    method: POST
+    mode: none
+  }
+  
+  response: {
+    status: {
+      code: 400
+      text: Bad Request
+    }
+  
+    body: {
+      type: text
+      content: '''
+  
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Response
+  description: Unauthorized
+  
+  request: {
+    url: {{baseUrl}}/api/v1/auth/web/verify-token
+    method: POST
+    mode: none
+  }
+  
+  response: {
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: text
+      content: '''
+  
+      '''
+    }
+  }
+}
+
+example {
+  name: 500 Response
+  description: Internal Server Error
+  
+  request: {
+    url: {{baseUrl}}/api/v1/auth/web/verify-token
+    method: POST
+    mode: none
+  }
+  
+  response: {
+    status: {
+      code: 500
+      text: Internal Server Error
+    }
+  
+    body: {
+      type: text
+      content: '''
+  
+      '''
+    }
+  }
+}
